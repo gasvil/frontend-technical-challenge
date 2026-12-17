@@ -1,0 +1,262 @@
+# Bank Frontend Platform — Monorepo
+
+Reto técnico de **Frontend Platform Engineering** para un entorno bancario. Construye una librería HTTP reutilizable y agnóstica a frameworks (`@bank-platform/http-client`) y demuestra su integración en dos aplicaciones consumidoras independientes (**Vue 3** y **Angular 21**) dentro de un monorepo con `pnpm workspaces`.
+
+---
+
+## Arquitectura general
+
+```mermaid
+flowchart TB
+  subgraph Consumers["Aplicaciones consumidoras (apps/)"]
+    A["@bank-platform/accounts\nVue 3 + TypeScript + Vite\nTailwind CSS v4"]
+    B["@bank-platform/transactions\nAngular 21 (standalone, zoneless)\nTailwind CSS v4"]
+  end
+
+  subgraph Packages["Paquetes compartidos (packages/)"]
+    L["@bank-platform/http-client\nLibrería pública (ESM + CJS + .d.ts)\nHttpAdapter + LoadingTracker + HttpClientError"]
+    M["@bank-platform/mock-api (private)\nHandlers MSW v2 + DTOs bancarios\n(solo para desarrollo en apps/)"]
+  end
+
+  A --> L
+  B --> L
+  A -. "DEV only (msw/browser)" .-> M
+  B -. "DEV only (msw/browser)" .-> M
+```
+
+### Estructura del monorepo
+
+```text
+frontend-technical-challenge/
+├── .github/workflows/
+│   ├── ci.yml                           # Pipeline CI (PRs): lint, tests, build y typecheck en paralelo
+│   └── release.yml                      # Pipeline CD (main): build y empaquetado .tgz como artifact
+├── apps/
+│   ├── accounts/                        # Consumidor A (Vue 3 + Vite + Tailwind CSS v4)
+│   │   ├── public/mockServiceWorker.js
+│   │   └── src/
+│   │       ├── features/accounts/       # components/, composables/useAccounts.ts, services/, AccountsView.vue
+│   │       ├── shared/                  # http-client.ts, composables/useHttpLoading.ts, utils/formatters.ts
+│   │       ├── App.vue                  # Shell mínimo con indicador global de carga
+│   │       └── main.ts                  # Bootstrap MSW (solo DEV) + montaje
+│   └── transactions/                    # Consumidor B (Angular 21 + Tailwind CSS v4)
+│       ├── public/mockServiceWorker.js
+│       └── src/
+│           ├── app/features/transactions/ # components/, services/, transactions-view.component.ts
+│           ├── app/shared/              # http-client.token.ts, http-loading.service.ts, formatters.ts
+│           ├── app/app.component.ts     # Shell mínimo con indicador global (Signals)
+│           ├── app/app.config.ts        # provideZonelessChangeDetection + provideBankHttpClient
+│           └── main.ts                  # Bootstrap MSW (solo isDevMode) + bootstrapApplication
+├── packages/
+│   ├── http-client/                     # Librería distribuible (@bank-platform/http-client)
+│   │   ├── src/
+│   │   │   ├── adapters/axios-adapter.ts
+│   │   │   ├── client/http-client.ts
+│   │   │   ├── errors/http-client-error.ts
+│   │   │   ├── state/loading-tracker.ts
+│   │   │   ├── types.ts
+│   │   │   └── index.ts
+│   │   └── tests/                       # Vitest: unit/ + integration/ (handlers MSW genéricos locales)
+│   └── mock-api/                        # Paquete privado (@bank-platform/mock-api)
+│       └── src/                         # data/fixtures.ts, handlers.ts, browser.ts, node.ts, types.ts
+├── eslint.config.mjs                    # ESLint 9 flat config
+├── package.json                         # Scripts raíz del monorepo
+├── pnpm-workspace.yaml
+└── tsconfig.base.json                   # TypeScript estricto compartido
+```
+
+---
+
+## Convenciones de idioma
+
+- **Inglés obligatorio** para todo el contenido técnico: carpetas, paquetes, archivos, código, interfaces, variables, comentarios, tests, endpoints, workflows de CI y mensajes de commit.
+- **Español obligatorio** para la documentación orientada a desarrolladores (`README.md`, ADRs y estrategia de evolución).
+
+---
+
+## Requisitos previos
+
+- **Node.js** `>= 20.0.0` (probado con Node `24.x`).
+- **pnpm** `>= 9.0.0` (recomendado `12.x`, habilitable con `corepack enable pnpm`).
+
+---
+
+## Instalación y ejecución
+
+```bash
+# 1. Instalar dependencias de todo el monorepo
+pnpm install
+
+# 2. Compilar paquetes compartidos y aplicaciones
+pnpm build
+```
+
+### Scripts disponibles (desde la raíz)
+
+| Comando                             | Descripción                                                               |
+| :---------------------------------- | :------------------------------------------------------------------------ |
+| `pnpm build`                        | Compila todos los paquetes y aplicaciones en orden de dependencias.       |
+| `pnpm build:lib`                    | Compila únicamente `@bank-platform/http-client` (ESM, CJS y `.d.ts`).     |
+| `pnpm test`                         | Ejecuta las pruebas unitarias y de integración con Vitest.                |
+| `pnpm test:watch`                   | Ejecuta Vitest en modo observación.                                       |
+| `pnpm typecheck`                    | Valida tipos en todo el monorepo (`tsc`, `vue-tsc` y `ngc`).              |
+| `pnpm lint`                         | Ejecuta ESLint sobre el monorepo.                                         |
+| `pnpm format` / `pnpm format:check` | Formatea o verifica formato con Prettier.                                 |
+| `pnpm pack:lib`                     | Genera el tarball `.tgz` distribuible de `@bank-platform/http-client`.    |
+| `pnpm dev:accounts`                 | Levanta el portal de cuentas (Vue 3) en `http://localhost:5173`.          |
+| `pnpm dev:transactions`             | Levanta el portal de movimientos (Angular 21) en `http://localhost:4200`. |
+
+> **Nota sobre MSW en desarrollo:** Ambos consumidores cargan `@bank-platform/mock-api/browser` de forma dinámica únicamente en modo desarrollo (`import.meta.env.DEV` / `isDevMode()`), con una latencia simulada de `350 ms` para hacer visibles los estados de carga. También incluyen botones **Simulate 500** y **Simulate 404** para comprobar en vivo el manejo de `HttpClientError`.
+
+---
+
+## Uso e integración de `@bank-platform/http-client`
+
+### 1. Instanciación y manejo de errores
+
+```ts
+import { createHttpClient, isHttpClientError } from '@bank-platform/http-client';
+
+export const httpClient = createHttpClient({
+  baseURL: '/api',
+  timeout: 8000,
+  headers: {
+    'Content-Type': 'application/json',
+    'X-Bank-Channel': 'accounts-web',
+  },
+  interceptors: {
+    onRequest: (request) => ({
+      ...request,
+      headers: {
+        ...request.headers,
+        'X-Correlation-Id': crypto.randomUUID(),
+      },
+    }),
+  },
+});
+
+try {
+  const { data } = await httpClient.get<Account[]>('/accounts', {
+    requestKey: 'accounts.list',
+  });
+  console.log(data);
+} catch (error) {
+  if (isHttpClientError(error)) {
+    // error.code: 'NOT_FOUND' | 'SERVER_ERROR' | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | ...
+    console.error(error.code, error.status, error.message, error.details);
+  }
+}
+```
+
+### 2. Integración en Vue 3 (`ref` + composable)
+
+El composable [useHttpLoading.ts](apps/accounts/src/shared/composables/useHttpLoading.ts) conecta la suscripción agnóstica de la librería con `ref`, `computed` y limpieza automática en `onUnmounted`:
+
+```ts
+const { isLoading: isGlobalLoading, state } = useHttpLoading();
+const { isLoading: isListLoading } = useHttpLoading('accounts.list');
+```
+
+### 3. Integración en Angular (`InjectionToken` + `Signal`)
+
+La instancia se inyecta mediante [http-client.token.ts](apps/transactions/src/app/shared/http-client.token.ts) (`provideBankHttpClient()`) y [http-loading.service.ts](apps/transactions/src/app/shared/http-loading.service.ts) expone el estado como **Angular Signals** (compatible con `provideZonelessChangeDetection()`):
+
+```ts
+private readonly loading = inject(HttpLoadingService);
+public readonly isListLoading = this.loading.isKeyLoading('transactions.list');
+```
+
+---
+
+## Decisiones Arquitectónicas (ADRs)
+
+### ADR-001: Monorepo con `pnpm workspaces` y nombrado por dominio
+
+- **Contexto:** Se requiere desarrollar y validar una librería compartida junto a consumidores en distintos frameworks sin fricción ni duplicación de repositorios.
+- **Decisión:** Usar `pnpm workspaces` con dependencias `workspace:*` y nombrar las aplicaciones por su dominio bancario (`accounts`, `transactions`) en lugar de la tecnología (`vue-app`, `angular-app`).
+- **Consecuencias:** Permite iteración atómica, _hoisting_ estricto (evita dependencias fantasma) y deja explícito que la tecnología es un detalle de implementación de cada _microfrontend_ o portal.
+
+### ADR-002: Patrón Adapter (`HttpAdapter`) encapsulando Axios
+
+- **Contexto:** Exponer tipos o instancias de Axios en la API pública acopla a todos los consumidores a una librería de transporte específica.
+- **Decisión:** Ocultar `AxiosHttpAdapter` detrás del contrato público `HttpAdapter` y aceptar un `adapter` opcional en `createHttpClient`. Ningún tipo de Axios se reexporta en `dist/index.d.ts`.
+- **Consecuencias:** Facilita migrar a `fetch` o `ky` en el futuro sin _breaking changes_ y permite pruebas unitarias rápidas inyectando un adaptador _mock_ sin red.
+
+### ADR-003: Estados de carga agnósticos con Pub-Sub y conteo de concurrencia
+
+- **Contexto:** Vue (`ref`), Angular (`Signal`) y otros frameworks tienen modelos de reactividad distintos; además, múltiples peticiones simultáneas con la misma clave no deben apagar el indicador antes de tiempo.
+- **Decisión:** Implementar `LoadingTracker` como un Pub-Sub ligero que mantiene contadores internos global (`pendingCount`) y por `requestKey`, emitiendo _snapshots_ inmutables (`Object.freeze`).
+- **Consecuencias:** Cero dependencias de framework en la librería, adaptadores triviales (~15 líneas) en cada consumidor y comportamiento determinista ante peticiones solapadas.
+
+### ADR-004: Desacoplamiento total entre `@bank-platform/http-client` y `@bank-platform/mock-api`
+
+- **Contexto:** Los mocks bancarios (`/accounts`, `/transactions`) se necesitan en los consumidores del navegador, pero no deben contaminar la librería HTTP genérica.
+- **Decisión:** Mantener `@bank-platform/mock-api` como paquete privado (`"private": true`) usado exclusivamente por `apps/`. Las pruebas de integración de `packages/http-client` usan handlers genéricos de MSW (`/items`, `/slow`, `/error`) definidos localmente en `tests/integration/`.
+- **Consecuencias:** `@bank-platform/http-client` no depende ni siquiera en `devDependencies` de DTOs bancarios y puede extraerse o publicarse de forma independiente.
+
+### ADR-005: Empaquetado dual ESM/CJS con `tsup` y `exports` explícitos
+
+- **Contexto:** Distintos _bundlers_ y entornos (Vite, Angular CLI, Node.js, herramientas legacy) requieren soporte limpio de módulos ESM y CommonJS con sus declaraciones de tipos.
+- **Decisión:** Compilar con `tsup` generando `dist/index.js`, `dist/index.cjs`, `dist/index.d.ts`, `dist/index.d.cts` y _sourcemaps_, declarando `exports`, `files: ["dist"]` y `sideEffects: false`.
+- **Consecuencias:** Resolución determinista en cualquier consumidor y _tree-shaking_ habilitado.
+
+### ADR-006: Arquitectura ligera orientada a _features_ (SRP) y Tailwind CSS v4
+
+- **Contexto:** Cada aplicación consumidora debe demostrar separación clara entre transporte, estado y presentación sin caer en sobre-ingeniería (Pinia, NgRx, routers o capas de casos de uso innecesarias).
+- **Decisión:** Organizar ambos consumidores en `shared/` + `features/<domain>/` (`services/`, estado reactivo dedicado, componentes presentacionales puros y una vista principal) y estilizar con Tailwind CSS v4 (`@tailwindcss/vite` en Vue, `@tailwindcss/postcss` en Angular).
+- **Consecuencias:** Código homogéneo, fácil de leer en ambos frameworks, sin CSS personalizado duplicado y con _bundles_ mínimos.
+
+---
+
+## Estrategia de versionamiento y evolución
+
+### Semantic Versioning (SemVer)
+
+`@bank-platform/http-client` sigue el estándar `MAJOR.MINOR.PATCH`:
+
+- **`PATCH` (`1.0.x`):** correcciones de errores, ajustes internos en `AxiosHttpAdapter` o mejoras de rendimiento sin cambios en el contrato público.
+- **`MINOR` (`1.x.0`):** nuevas capacidades retrocompatibles (por ejemplo, soporte de reintentos con _backoff_, nuevo adaptador `fetch` opt-in o nuevos hooks de observabilidad).
+- **`MAJOR` (`x.0.0`):** cambios incompatibles en firmas públicas, eliminación de APIs deprecadas o cambio del adaptador por defecto si altera semántica observable.
+
+### Conventional Commits
+
+Todos los mensajes de commit se escriben en **inglés** siguiendo Conventional Commits (facilitando generación automática de _changelogs_ y _releases_ con herramientas como Changesets o semantic-release):
+
+- `feat(http-client): add retry policy configuration`
+- `fix(http-client): normalize ETIMEDOUT as TIMEOUT_ERROR`
+- `refactor(mock-api): split handlers by banking domain`
+- `chore(ci): upload packed library tarball artifact`
+- `feat(http-client)!: remove deprecated legacy header option` (_breaking change_)
+
+### Política de deprecación
+
+1. **Marcado:** cualquier API que vaya a retirarse se marca con `@deprecated` en JSDoc (indicando el reemplazo exacto) y registra una advertencia única en desarrollo durante una versión `MINOR`.
+2. **Ventana de soporte:** se mantiene compatibilidad por al menos **un ciclo `MINOR` completo** (y mínimo 60 días en un entorno productivo multi-equipo) junto con notas de migración.
+3. **Remoción:** solo se elimina en la siguiente versión `MAJOR`.
+
+### Hoja de ruta: migración de transporte sin _breaking changes_
+
+Gracias a `HttpAdapter`, reemplazar Axios por `fetch` nativo o `ky` se realiza de forma gradual:
+
+1. Implementar `FetchHttpAdapter implements HttpAdapter` y exportarlo como opción _opt-in_ en una versión `MINOR`.
+2. Validar en un consumidor piloto pasando `adapter: createFetchAdapter(...)` sin tocar ningún servicio ni componente.
+3. Activar `FetchHttpAdapter` como adaptador por defecto en la siguiente `MAJOR` (manteniendo `AxiosHttpAdapter` como paquete opcional si algún equipo lo requiere).
+
+---
+
+## CI/CD (GitHub Actions)
+
+La automatización está dividida en dos workflows independientes:
+
+1. **Validación de Pull Requests ([ci.yml](.github/workflows/ci.yml)):**
+   Se ejecuta en cada `pull_request` hacia `main` (y vía `workflow_dispatch`) con `concurrency` (`cancel-in-progress: true`) y 3 jobs en paralelo sobre `ubuntu-latest` (`pnpm@12.29.0`, Node `24` y `pnpm install --frozen-lockfile`):
+   - `lint` (*Lint*): ejecuta `pnpm lint`.
+   - `unit-test` (*Unit test*): ejecuta `pnpm test` (Vitest + MSW).
+   - `build-and-typecheck` (*Build & Typecheck*): ejecuta `pnpm build` seguido de `pnpm typecheck` (`tsc`, `vue-tsc` y `ngc`).
+
+2. **Empaquetado y publicación de artifact ([release.yml](.github/workflows/release.yml)):**
+   Se ejecuta tras cada `push` a `main` (y vía `workflow_dispatch`) con el job `build-and-pack` (*Build & Pack Library*):
+   - Instala dependencias con `pnpm install --frozen-lockfile`.
+   - Compila paquetes y aplicaciones con `pnpm build`.
+   - Empaqueta `@bank-platform/http-client` en `release/` mediante `pnpm --filter @bank-platform/http-client pack --pack-destination ./release`.
+   - Sube el `.tgz` resultante como artifact (`bank-platform-http-client-package`, retención de 14 días).

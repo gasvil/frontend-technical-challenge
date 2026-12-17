@@ -1,0 +1,32 @@
+{
+  "name": "bank-frontend-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Banking Frontend Platform monorepo featuring a framework-agnostic HTTP client library and multi-framework consumers",
+  "scripts": {
+    "build:lib": "pnpm --filter @bank-platform/http-client build",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @bank-platform/http-client test",
+    "test:watch": "pnpm --filter @bank-platform/http-client test:watch",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack:lib": "pnpm --filter @bank-platform/http-client pack",
+    "dev:accounts": "pnpm --filter @bank-platform/accounts dev",
+    "dev:transactions": "pnpm --filter @bank-platform/transactions dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.1",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
