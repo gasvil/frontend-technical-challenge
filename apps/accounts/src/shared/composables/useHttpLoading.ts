@@ -1,4 +1,4 @@
-import type { LoadingState } from '@bank-platform/http-client';
+import type { LoadingState } from '@gasvil/http-client';
 import { computed, onUnmounted, readonly, ref } from 'vue';
 import { httpClient } from '../http-client';
 

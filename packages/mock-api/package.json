@@ -1,5 +1,5 @@
 {
-  "name": "@bank-platform/mock-api",
+  "name": "@gasvil/mock-api",
   "version": "1.0.0",
   "private": true,
   "description": "Shared MSW handlers and banking domain fixtures for integration tests and browser apps",

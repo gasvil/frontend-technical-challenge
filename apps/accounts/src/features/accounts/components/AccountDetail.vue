@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Account } from '@bank-platform/mock-api';
+import type { Account } from '@gasvil/mock-api';
 import { formatCurrency, formatDate } from '../../../shared/utils/formatters';
 import AccountStatusBadge from './AccountStatusBadge.vue';
 

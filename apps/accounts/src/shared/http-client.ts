@@ -1,4 +1,4 @@
-import { createHttpClient } from '@bank-platform/http-client';
+import { createHttpClient } from '@gasvil/http-client';
 
 export const httpClient = createHttpClient({
   baseURL: '/api',

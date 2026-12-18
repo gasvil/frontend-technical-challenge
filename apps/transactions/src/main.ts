@@ -7,7 +7,7 @@ await bootstrap();
 
 async function bootstrap(): Promise<void> {
   if (isDevMode()) {
-    const { createMockWorker } = await import('@bank-platform/mock-api/browser');
+    const { createMockWorker } = await import('@gasvil/mock-api/browser');
     const worker = createMockWorker({ baseUrl: '/api', defaultDelayMs: 350 });
     await worker.start({ onUnhandledRequest: 'bypass' });
   }

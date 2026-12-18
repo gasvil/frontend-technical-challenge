@@ -1,4 +1,4 @@
-import { createHttpClient, type HttpClient } from '@bank-platform/http-client';
+import { createHttpClient, type HttpClient } from '@gasvil/http-client';
 import { InjectionToken, type Provider } from '@angular/core';
 
 export const HTTP_CLIENT = new InjectionToken<HttpClient>('BANK_HTTP_CLIENT');

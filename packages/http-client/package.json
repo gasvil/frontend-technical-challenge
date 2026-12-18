@@ -1,5 +1,5 @@
 {
-  "name": "@bank-platform/http-client",
+  "name": "@gasvil/http-client",
   "version": "1.0.0",
   "description": "Framework-agnostic HTTP client library for banking frontend applications",
   "type": "module",
@@ -21,6 +21,14 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gasvil/frontend-technical-challenge.git",
+    "directory": "packages/http-client"
+  },
   "sideEffects": false,
   "scripts": {
     "build": "tsup",

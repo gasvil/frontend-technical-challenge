@@ -1,4 +1,4 @@
-import type { Transaction } from '@bank-platform/mock-api';
+import type { Transaction } from '@gasvil/mock-api';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { formatCurrency, formatDateTime } from '../../../shared/formatters';
 

@@ -1,4 +1,4 @@
-import type { LoadingState } from '@bank-platform/http-client';
+import type { LoadingState } from '@gasvil/http-client';
 import { computed, DestroyRef, inject, Injectable, signal, type Signal } from '@angular/core';
 import { HTTP_CLIENT } from './http-client.token';
 

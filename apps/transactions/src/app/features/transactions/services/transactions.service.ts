@@ -1,4 +1,4 @@
-import type { Account, CreateTransactionPayload, Transaction } from '@bank-platform/mock-api';
+import type { Account, CreateTransactionPayload, Transaction } from '@gasvil/mock-api';
 import { inject, Injectable } from '@angular/core';
 import { HTTP_CLIENT } from '../../../shared/http-client.token';
 

@@ -1,4 +1,4 @@
-import type { Account, AccountStatus } from '@bank-platform/mock-api';
+import type { Account, AccountStatus } from '@gasvil/mock-api';
 import { httpClient } from '../../../shared/http-client';
 
 export const ACCOUNT_REQUEST_KEYS = {

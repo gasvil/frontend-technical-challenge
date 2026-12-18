@@ -1,4 +1,4 @@
-import type { Account, CreateTransactionPayload, TransactionType } from '@bank-platform/mock-api';
+import type { Account, CreateTransactionPayload, TransactionType } from '@gasvil/mock-api';
 import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 

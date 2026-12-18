@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AccountStatus } from '@bank-platform/mock-api';
+import type { AccountStatus } from '@gasvil/mock-api';
 
 defineProps<{
   status: AccountStatus;
