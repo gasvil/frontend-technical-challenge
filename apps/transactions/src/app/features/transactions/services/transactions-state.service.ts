@@ -1,6 +1,6 @@
 import { isHttpClientError, type HttpClientError } from '@gasvil/http-client';
 import type { Account, CreateTransactionPayload, Transaction } from '@gasvil/mock-api';
-import { inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpLoadingService } from '../../../shared/http-loading.service';
 import {
   TRANSACTION_REQUEST_KEYS,
@@ -14,6 +14,10 @@ export type TransactionErrorState = Pick<HttpClientError, 'code' | 'status' | 'm
 export class TransactionsStateService {
   private readonly api = inject(TransactionsService);
   private readonly loading = inject(HttpLoadingService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private listController: AbortController | null = null;
+  private detailController: AbortController | null = null;
 
   private readonly accountsSignal = signal<Account[]>([]);
   private readonly transactionsSignal = signal<Transaction[]>([]);
@@ -33,6 +37,13 @@ export class TransactionsStateService {
   public readonly isDetailLoading = this.loading.isKeyLoading(TRANSACTION_REQUEST_KEYS.detail);
   public readonly isCreating = this.loading.isKeyLoading(TRANSACTION_REQUEST_KEYS.create);
 
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.listController?.abort();
+      this.detailController?.abort();
+    });
+  }
+
   public async initialize(): Promise<void> {
     this.errorSignal.set(null);
 
@@ -51,6 +62,9 @@ export class TransactionsStateService {
   public async fetchTransactions(
     simulateError?: ListTransactionsOptions['simulateError'],
   ): Promise<void> {
+    this.listController?.abort();
+    const controller = new AbortController();
+    this.listController = controller;
     this.errorSignal.set(null);
     const currentFilter = this.accountFilterSignal();
 
@@ -58,21 +72,31 @@ export class TransactionsStateService {
       const transactions = await this.api.listTransactions({
         accountId: currentFilter === 'ALL' ? undefined : currentFilter,
         simulateError,
+        signal: controller.signal,
       });
       this.transactionsSignal.set(transactions);
     } catch (error) {
+      if (isCancelledError(error)) {
+        return;
+      }
       this.errorSignal.set(toTransactionError(error));
     }
   }
 
   public async selectTransaction(transactionId: string): Promise<void> {
+    this.detailController?.abort();
+    const controller = new AbortController();
+    this.detailController = controller;
     this.selectedIdSignal.set(transactionId);
     this.errorSignal.set(null);
 
     try {
-      const detail = await this.api.getTransactionById(transactionId);
+      const detail = await this.api.getTransactionById(transactionId, controller.signal);
       this.selectedTransactionSignal.set(detail);
     } catch (error) {
+      if (isCancelledError(error)) {
+        return;
+      }
       this.selectedTransactionSignal.set(null);
       this.errorSignal.set(toTransactionError(error));
     }
@@ -95,10 +119,16 @@ export class TransactionsStateService {
 
   public updateAccountFilter(accountId: string): void {
     this.accountFilterSignal.set(accountId);
+    this.detailController?.abort();
+    this.detailController = null;
     this.selectedIdSignal.set(null);
     this.selectedTransactionSignal.set(null);
     void this.fetchTransactions();
   }
+}
+
+function isCancelledError(error: unknown): boolean {
+  return isHttpClientError(error) && error.code === 'CANCELLED_ERROR';
 }
 
 function toTransactionError(error: unknown): TransactionErrorState {

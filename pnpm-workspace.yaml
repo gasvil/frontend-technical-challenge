@@ -1,10 +1,10 @@
 packages:
-  - "packages/*"
-  - "apps/*"
+  - 'packages/*'
+  - 'apps/*'
 
 allowBuilds:
   esbuild: true
   msw: true
-  "@parcel/watcher": true
+  '@parcel/watcher': true
   lmdb: true
   msgpackr-extract: true

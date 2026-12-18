@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@gasvil/http-client": "workspace:*",
-    "@gasvil/mock-api": "workspace:*",
     "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@gasvil/mock-api": "workspace:*",
     "@tailwindcss/vite": "^4.0.15",
     "@vitejs/plugin-vue": "^5.2.3",
     "happy-dom": "^17.4.4",

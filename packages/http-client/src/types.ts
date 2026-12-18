@@ -36,9 +36,7 @@ export interface HttpAdapter {
 }
 
 export interface HttpInterceptors {
-  onRequest?: (
-    request: HttpAdapterRequest,
-  ) => HttpAdapterRequest | Promise<HttpAdapterRequest>;
+  onRequest?: (request: HttpAdapterRequest) => HttpAdapterRequest | Promise<HttpAdapterRequest>;
   onResponse?: <T>(response: HttpResponse<T>) => HttpResponse<T> | Promise<HttpResponse<T>>;
   onError?: (error: HttpClientError) => HttpClientError | Promise<HttpClientError>;
 }

@@ -1,5 +1,5 @@
 import type { CreateTransactionPayload } from '@gasvil/mock-api';
-import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, viewChild, type OnInit } from '@angular/core';
 import { TransactionDetailComponent } from './components/transaction-detail.component';
 import { TransactionFormComponent } from './components/transaction-form.component';
 import { TransactionListComponent } from './components/transaction-list.component';
@@ -12,7 +12,10 @@ import { TransactionsStateService } from './services/transactions-state.service'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
-      <section class="flex flex-wrap items-center justify-between gap-3" aria-label="Transaction controls">
+      <section
+        class="flex flex-wrap items-center justify-between gap-3"
+        aria-label="Transaction controls"
+      >
         <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
           <span>Account</span>
           <select
@@ -22,9 +25,7 @@ import { TransactionsStateService } from './services/transactions-state.service'
           >
             <option value="ALL">All accounts</option>
             @for (account of state.accounts(); track account.id) {
-              <option [value]="account.id">
-                {{ account.type }} · {{ account.accountNumber }}
-              </option>
+              <option [value]="account.id">{{ account.type }} · {{ account.accountNumber }}</option>
             }
           </select>
         </label>
@@ -92,6 +93,7 @@ import { TransactionsStateService } from './services/transactions-state.service'
   `,
 })
 export class TransactionsViewComponent implements OnInit {
+  private readonly transactionForm = viewChild(TransactionFormComponent);
   protected readonly state = inject(TransactionsStateService);
 
   public ngOnInit(): void {
@@ -103,7 +105,10 @@ export class TransactionsViewComponent implements OnInit {
     this.state.updateAccountFilter(target.value);
   }
 
-  protected onCreateTransaction(payload: CreateTransactionPayload): void {
-    void this.state.createTransaction(payload);
+  protected async onCreateTransaction(payload: CreateTransactionPayload): Promise<void> {
+    const created = await this.state.createTransaction(payload);
+    if (created) {
+      this.transactionForm()?.resetForm();
+    }
   }
 }

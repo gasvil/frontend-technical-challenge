@@ -16,7 +16,6 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@gasvil/http-client": "workspace:*",
-    "@gasvil/mock-api": "workspace:*",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1"
   },
@@ -24,6 +23,7 @@
     "@angular/build": "^21.2.0",
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
+    "@gasvil/mock-api": "workspace:*",
     "@tailwindcss/postcss": "^4.0.15",
     "jsdom": "^26.0.0",
     "postcss": "^8.5.3",

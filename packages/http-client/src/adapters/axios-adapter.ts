@@ -13,7 +13,7 @@ import type {
 } from '../types';
 
 export interface AxiosAdapterConfig {
-  baseURL: string;
+  baseURL?: string;
   headers?: HttpHeaders;
   timeout?: number;
 }

@@ -27,7 +27,7 @@ describe('createHttpClient (unit with custom HttpAdapter)', () => {
       1,
       expect.objectContaining<Partial<HttpAdapterRequest>>({
         method: 'GET',
-        url: '/accounts',
+        url: 'https://api.bank.test/accounts',
         timeout: 5000,
         params: { status: 'ACTIVE' },
         headers: { 'X-Channel': 'web', 'Content-Type': 'application/json', 'X-Trace': '1' },
@@ -35,20 +35,24 @@ describe('createHttpClient (unit with custom HttpAdapter)', () => {
     );
     expect(requestSpy).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ method: 'POST', url: '/transactions', body: { amount: 100 } }),
+      expect.objectContaining({
+        method: 'POST',
+        url: 'https://api.bank.test/transactions',
+        body: { amount: 100 },
+      }),
     );
     expect(requestSpy).toHaveBeenNthCalledWith(
       3,
       expect.objectContaining({
         method: 'PUT',
-        url: '/transactions/tx-1',
+        url: 'https://api.bank.test/transactions/tx-1',
         body: { description: 'Updated' },
         timeout: 2000,
       }),
     );
     expect(requestSpy).toHaveBeenNthCalledWith(
       4,
-      expect.objectContaining({ method: 'DELETE', url: '/transactions/tx-1' }),
+      expect.objectContaining({ method: 'DELETE', url: 'https://api.bank.test/transactions/tx-1' }),
     );
   });
 
@@ -145,6 +149,41 @@ describe('createHttpClient (unit with custom HttpAdapter)', () => {
 
     expect(client.isKeyLoading('accounts.list')).toBe(false);
     expect(snapshots.at(-1)).toEqual({ isLoading: false, pendingCount: 0, keys: {} });
+  });
+
+  it('resolves baseURL consistently for custom adapters, normalizing slashes and preserving absolute URLs', async () => {
+    const { adapter, requestSpy } = createMockAdapter();
+    const client = createHttpClient({
+      baseURL: 'https://api.bank.test/v1/',
+      adapter,
+    });
+
+    await client.get('/accounts');
+    await client.get('accounts');
+    await client.get('');
+    await client.get('https://external.example.test/status');
+    await client.get('//cdn.example.test/rates');
+
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ url: 'https://api.bank.test/v1/accounts' }),
+    );
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ url: 'https://api.bank.test/v1/accounts' }),
+    );
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ url: 'https://api.bank.test/v1/' }),
+    );
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({ url: 'https://external.example.test/status' }),
+    );
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      5,
+      expect.objectContaining({ url: '//cdn.example.test/rates' }),
+    );
   });
 });
 

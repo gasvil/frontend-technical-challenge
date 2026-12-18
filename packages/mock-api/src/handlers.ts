@@ -94,7 +94,7 @@ function createTransactionHandlers(baseUrl: string) {
       }
 
       const created: Transaction = {
-        id: `tx-${Date.now()}`,
+        id: `tx-${crypto.randomUUID()}`,
         accountId: payload.accountId,
         type: payload.type,
         amount: Number(payload.amount.toFixed(2)),

@@ -20,6 +20,7 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
 }
 
 class DefaultHttpClient implements HttpClient {
+  private readonly baseURL: string;
   private readonly adapter: HttpAdapter;
   private readonly defaultHeaders: HttpHeaders;
   private readonly defaultTimeout?: number;
@@ -27,13 +28,13 @@ class DefaultHttpClient implements HttpClient {
   private readonly loadingTracker = new LoadingTracker();
 
   constructor(config: HttpClientConfig) {
+    this.baseURL = config.baseURL;
     this.defaultHeaders = { ...config.headers };
     this.defaultTimeout = config.timeout;
     this.interceptors = config.interceptors ?? {};
     this.adapter =
       config.adapter ??
       new AxiosHttpAdapter({
-        baseURL: config.baseURL,
         headers: this.defaultHeaders,
         timeout: this.defaultTimeout,
       });
@@ -84,6 +85,7 @@ class DefaultHttpClient implements HttpClient {
   public async request<T>(rawRequest: HttpAdapterRequest): Promise<HttpResponse<T>> {
     let preparedRequest: HttpAdapterRequest = {
       ...rawRequest,
+      url: resolveRequestUrl(this.baseURL, rawRequest.url),
       headers: {
         ...this.defaultHeaders,
         ...rawRequest.headers,
@@ -130,4 +132,34 @@ class DefaultHttpClient implements HttpClient {
   public isKeyLoading(requestKey: string): boolean {
     return this.loadingTracker.isKeyLoading(requestKey);
   }
+}
+
+const ABSOLUTE_URL_PATTERN = /^([a-z][a-z\d+\-.]*:)?\/\//i;
+
+function resolveRequestUrl(baseURL: string, url: string): string {
+  if (!baseURL || ABSOLUTE_URL_PATTERN.test(url)) {
+    return url;
+  }
+
+  if (!url) {
+    return baseURL;
+  }
+
+  return `${trimTrailingSlashes(baseURL)}/${trimLeadingSlashes(url)}`;
+}
+
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
+function trimLeadingSlashes(value: string): string {
+  let start = 0;
+  while (start < value.length && value[start] === '/') {
+    start += 1;
+  }
+  return value.slice(start);
 }

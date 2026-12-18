@@ -30,25 +30,28 @@ flowchart TB
 frontend-technical-challenge/
 ├── .github/workflows/
 │   ├── ci.yml                           # Pipeline CI (PRs): lint, tests, build y typecheck en paralelo
-│   └── release.yml                      # Pipeline CD (main): build y empaquetado .tgz como artifact
+│   └── release.yml                      # Pipeline CD (main): Release Please, build, .tgz y GitHub Packages
 ├── apps/
 │   ├── accounts/                        # Consumidor A (Vue 3 + Vite + Tailwind CSS v4)
 │   │   ├── public/mockServiceWorker.js
-│   │   └── src/
-│   │       ├── features/accounts/       # components/, composables/useAccounts.ts, services/, AccountsView.vue
-│   │       ├── shared/                  # http-client.ts, composables/useHttpLoading.ts, utils/formatters.ts
-│   │       ├── App.vue                  # Shell mínimo con indicador global de carga
-│   │       └── main.ts                  # Bootstrap MSW (solo DEV) + montaje
+│   │   ├── src/
+│   │   │   ├── features/accounts/       # components/, composables/useAccounts.ts, services/, AccountsView.vue
+│   │   │   ├── shared/                  # http-client.ts, composables/useHttpLoading.ts, utils/formatters.ts
+│   │   │   ├── App.vue                  # Shell mínimo con indicador global de carga
+│   │   │   └── main.ts                  # Bootstrap MSW (solo DEV) + montaje
+│   │   └── tests/unit/                  # Vitest + happy-dom (useAccounts, useHttpLoading)
 │   └── transactions/                    # Consumidor B (Angular 21 + Tailwind CSS v4)
 │       ├── public/mockServiceWorker.js
 │       └── src/
-│           ├── app/features/transactions/ # components/, services/, transactions-view.component.ts
+│           ├── app/features/transactions/ # components/, services/ (+ *.spec.ts), transactions-view.component.ts
 │           ├── app/shared/              # http-client.token.ts, http-loading.service.ts, formatters.ts
 │           ├── app/app.component.ts     # Shell mínimo con indicador global (Signals)
 │           ├── app/app.config.ts        # provideZonelessChangeDetection + provideBankHttpClient
 │           └── main.ts                  # Bootstrap MSW (solo isDevMode) + bootstrapApplication
 ├── packages/
 │   ├── http-client/                     # Librería distribuible (@gasvil/http-client)
+│   │   ├── CHANGELOG.md                 # Generado por Release Please
+│   │   ├── README.md                    # Documentación de instalación, API y errores del paquete
 │   │   ├── src/
 │   │   │   ├── adapters/axios-adapter.ts
 │   │   │   ├── client/http-client.ts
@@ -58,10 +61,12 @@ frontend-technical-challenge/
 │   │   │   └── index.ts
 │   │   └── tests/                       # Vitest: unit/ + integration/ (handlers MSW genéricos locales)
 │   └── mock-api/                        # Paquete privado (@gasvil/mock-api)
-│       └── src/                         # data/fixtures.ts, handlers.ts, browser.ts, node.ts, types.ts
+│       └── src/                         # data/fixtures.ts, handlers.ts, browser.ts, types.ts
+├── .release-please-manifest.json        # Versión rastreada por Release Please
 ├── eslint.config.mjs                    # ESLint 9 flat config
 ├── package.json                         # Scripts raíz del monorepo
 ├── pnpm-workspace.yaml
+├── release-please-config.json           # Configuración de Release Please
 └── tsconfig.base.json                   # TypeScript estricto compartido
 ```
 
@@ -102,13 +107,13 @@ pnpm dev
 | `pnpm dev:accounts`                 | Levanta únicamente el portal de cuentas (Vue 3) en `http://localhost:5173`.                 |
 | `pnpm dev:transactions`             | Levanta únicamente el portal de movimientos (Angular 21) en `http://localhost:4200`.        |
 | `pnpm build`                        | Compila todos los paquetes y aplicaciones en orden de dependencias.                         |
-| `pnpm build:lib`                    | Compila únicamente `@gasvil/http-client` (ESM, CJS y `.d.ts`).                       |
+| `pnpm build:lib`                    | Compila únicamente `@gasvil/http-client` (ESM, CJS y `.d.ts`).                              |
 | `pnpm test`                         | Ejecuta las pruebas unitarias y de integración con Vitest.                                  |
-| `pnpm test:watch`                   | Ejecuta Vitest en modo observación.                                                         |
+| `pnpm test:watch`                   | Ejecuta Vitest en modo observación para `@gasvil/http-client`.                              |
 | `pnpm typecheck`                    | Valida tipos en todo el monorepo (`tsc`, `vue-tsc` y `ngc`).                                |
 | `pnpm lint`                         | Ejecuta ESLint sobre el monorepo.                                                           |
 | `pnpm format` / `pnpm format:check` | Formatea o verifica formato con Prettier.                                                   |
-| `pnpm pack:lib`                     | Genera el tarball `.tgz` distribuible de `@gasvil/http-client`.                      |
+| `pnpm pack:lib`                     | Genera el tarball `.tgz` distribuible de `@gasvil/http-client`.                             |
 
 > **Navegación cruzada entre portales:** Ambas aplicaciones comparten una barra superior con enlaces entre **Accounts (Vue)** (`http://localhost:5173`, `strictPort: true`) y **Transactions (Angular)** (`http://localhost:4200`). Las URLs de destino pueden sobreescribirse opcionalmente con `VITE_TRANSACTIONS_URL` en `apps/accounts` y `globalThis.__BANK_PLATFORM_ENV__?.accountsUrl` en `apps/transactions`.
 >
@@ -118,52 +123,20 @@ pnpm dev
 
 ## Uso e integración de `@gasvil/http-client`
 
-### 1. Instanciación y manejo de errores
+> La guía completa de **instalación externa** (GitHub Packages y `.tgz`), ejemplos de `GET`/`POST`/`PUT`/`DELETE`, cancelación (`AbortController`), interceptores, `HttpAdapter` personalizado, referencia de API y tabla de códigos `HttpErrorCode` vive en **[packages/http-client/README.md](packages/http-client/README.md)** (incluido automáticamente en el paquete publicado).
 
-```ts
-import { createHttpClient, isHttpClientError } from '@gasvil/http-client';
+A continuación se muestra cómo cada consumidor del monorepo conecta la suscripción agnóstica de la librería con su modelo de reactividad:
 
-export const httpClient = createHttpClient({
-  baseURL: '/api',
-  timeout: 8000,
-  headers: {
-    'Content-Type': 'application/json',
-    'X-Bank-Channel': 'accounts-web',
-  },
-  interceptors: {
-    onRequest: (request) => ({
-      ...request,
-      headers: {
-        ...request.headers,
-        'X-Correlation-Id': crypto.randomUUID(),
-      },
-    }),
-  },
-});
+### 1. Integración en Vue 3 (`ref` + composable)
 
-try {
-  const { data } = await httpClient.get<Account[]>('/accounts', {
-    requestKey: 'accounts.list',
-  });
-  console.log(data);
-} catch (error) {
-  if (isHttpClientError(error)) {
-    // error.code: 'NOT_FOUND' | 'SERVER_ERROR' | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | ...
-    console.error(error.code, error.status, error.message, error.details);
-  }
-}
-```
-
-### 2. Integración en Vue 3 (`ref` + composable)
-
-El composable [useHttpLoading.ts](apps/accounts/src/shared/composables/useHttpLoading.ts) conecta la suscripción agnóstica de la librería con `ref`, `computed` y limpieza automática en `onUnmounted`:
+El composable [useHttpLoading.ts](apps/accounts/src/shared/composables/useHttpLoading.ts) conecta `httpClient.subscribe()` con `ref`, `computed` y limpieza automática en `onUnmounted`:
 
 ```ts
 const { isLoading: isGlobalLoading, state } = useHttpLoading();
 const { isLoading: isListLoading } = useHttpLoading('accounts.list');
 ```
 
-### 3. Integración en Angular (`InjectionToken` + `Signal`)
+### 2. Integración en Angular (`InjectionToken` + `Signal`)
 
 La instancia se inyecta mediante [http-client.token.ts](apps/transactions/src/app/shared/http-client.token.ts) (`provideBankHttpClient()`) y [http-loading.service.ts](apps/transactions/src/app/shared/http-loading.service.ts) expone el estado como **Angular Signals** (compatible con `provideZonelessChangeDetection()`):
 
@@ -224,9 +197,9 @@ public readonly isListLoading = this.loading.isKeyLoading('transactions.list');
 - **`MINOR` (`1.x.0`):** nuevas capacidades retrocompatibles (por ejemplo, soporte de reintentos con _backoff_, nuevo adaptador `fetch` opt-in o nuevos hooks de observabilidad).
 - **`MAJOR` (`x.0.0`):** cambios incompatibles en firmas públicas, eliminación de APIs deprecadas o cambio del adaptador por defecto si altera semántica observable.
 
-### Conventional Commits
+### Conventional Commits y Release Please
 
-Todos los mensajes de commit se escriben en **inglés** siguiendo Conventional Commits (facilitando generación automática de _changelogs_ y _releases_ con herramientas como Changesets o semantic-release):
+Todos los mensajes de commit se escriben en **inglés** siguiendo Conventional Commits. El repositorio automatiza el cálculo de versión SemVer, la actualización de [packages/http-client/CHANGELOG.md](packages/http-client/CHANGELOG.md) y la creación de PRs de _release_ mediante **Release Please** ([release-please-config.json](release-please-config.json) y [.release-please-manifest.json](.release-please-manifest.json)):
 
 - `feat(http-client): add retry policy configuration`
 - `fix(http-client): normalize ETIMEDOUT as TIMEOUT_ERROR`
@@ -256,13 +229,16 @@ La automatización está dividida en dos workflows independientes:
 
 1. **Validación de Pull Requests ([ci.yml](.github/workflows/ci.yml)):**
    Se ejecuta en cada `pull_request` hacia `main` (y vía `workflow_dispatch`) con `concurrency` (`cancel-in-progress: true`) y 3 jobs en paralelo sobre `ubuntu-latest` (`pnpm@12.29.0`, Node `24` y `pnpm install --frozen-lockfile`):
-   - `lint` (_Lint_): ejecuta `pnpm lint`.
+   - `lint` (_Lint_): ejecuta `pnpm format:check` y `pnpm lint`.
    - `unit-test` (_Unit test_): ejecuta `pnpm test` (Vitest + MSW).
    - `build-and-typecheck` (_Build & Typecheck_): ejecuta `pnpm build` seguido de `pnpm typecheck` (`tsc`, `vue-tsc` y `ngc`).
 
-2. **Empaquetado y publicación de artifact ([release.yml](.github/workflows/release.yml)):**
-   Se ejecuta tras cada `push` a `main` (y vía `workflow_dispatch`) con el job `build-and-pack` (_Build & Pack Library_):
-   - Instala dependencias con `pnpm install --frozen-lockfile`.
-   - Compila paquetes y aplicaciones con `pnpm build`.
-   - Empaqueta `@gasvil/http-client` en `release/` mediante `pnpm --filter @gasvil/http-client pack --pack-destination ./release`.
-   - Sube el `.tgz` resultante como artifact (`gasvil-http-client-package`, retención de 14 días).
+2. **Versionamiento, empaquetado y publicación ([release.yml](.github/workflows/release.yml)):**
+   Se ejecuta tras cada `push` a `main` (y vía `workflow_dispatch`) con `permissions: {}` a nivel raíz y dos jobs:
+   - `release-please` (_Release Please_): ejecuta `googleapis/release-please-action@v5` usando `secrets.RELEASE_PLEASE_TOKEN` (recomendado para que los PRs de _release_ disparen `ci.yml`) o `secrets.GITHUB_TOKEN` como respaldo, con [release-please-config.json](release-please-config.json) y [.release-please-manifest.json](.release-please-manifest.json).
+   - `build-and-publish` (_Build, Pack & Publish Library_): corre únicamente cuando `release-please` crea una nueva versión (`release_created == 'true'`) o vía `workflow_dispatch`:
+     - Instala dependencias con `pnpm install --frozen-lockfile`.
+     - Compila paquetes y aplicaciones con `pnpm build`.
+     - Empaqueta `@gasvil/http-client` en `$GITHUB_WORKSPACE/release` mediante `pnpm --filter @gasvil/http-client pack --pack-destination "$GITHUB_WORKSPACE/release"`.
+     - Sube el `.tgz` resultante como artifact (`gasvil-http-client-package`, retención de 14 días).
+     - Publica `@gasvil/http-client` en **GitHub Packages** (`https://npm.pkg.github.com`) con `pnpm --filter @gasvil/http-client publish --no-git-checks` únicamente cuando `release_created == 'true'` (en `workflow_dispatch` solo valida build y generación del `.tgz`).

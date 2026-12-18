@@ -4,10 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      '@gasvil/http-client': path.resolve(
-        __dirname,
-        '../../packages/http-client/src/index.ts',
-      ),
+      '@gasvil/http-client': path.resolve(__dirname, '../../packages/http-client/src/index.ts'),
       '@gasvil/mock-api': path.resolve(__dirname, '../../packages/mock-api/src/index.ts'),
     },
   },

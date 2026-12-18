@@ -93,4 +93,37 @@ describe('useAccounts', () => {
     });
     unmount();
   });
+
+  it('aborts the previous detail request and ignores CANCELLED_ERROR', async () => {
+    const signals: AbortSignal[] = [];
+    vi.spyOn(accountsService, 'getAccountById').mockImplementation((id, signal) => {
+      if (signal) {
+        signals.push(signal);
+      }
+
+      if (id === 'acc-1') {
+        return new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () => {
+            reject(new HttpClientError({ code: 'CANCELLED_ERROR', message: 'Cancelled' }));
+          });
+        });
+      }
+
+      return Promise.resolve(MOCK_ACCOUNTS[1]!);
+    });
+
+    const { state, unmount } = mountAccountsComposable();
+
+    const first = state.selectAccount('acc-1');
+    const second = state.selectAccount('acc-2');
+
+    await Promise.all([first, second]);
+
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    expect(state.selectedId.value).toBe('acc-2');
+    expect(state.selectedAccount.value).toEqual(MOCK_ACCOUNTS[1]);
+    expect(state.errorState.value).toBeNull();
+    unmount();
+  });
 });

@@ -131,11 +131,11 @@ describe('HttpClient integration with MSW', () => {
   });
 
   it('normalizes timeout errors when server latency exceeds request timeout', async () => {
-    await expect(client.get('/slow', { params: { delay: 150 }, timeout: 25 })).rejects.toMatchObject(
-      {
-        code: 'TIMEOUT_ERROR',
-      },
-    );
+    await expect(
+      client.get('/slow', { params: { delay: 150 }, timeout: 25 }),
+    ).rejects.toMatchObject({
+      code: 'TIMEOUT_ERROR',
+    });
   });
 
   it('normalizes aborted requests into CANCELLED_ERROR', async () => {
@@ -180,9 +180,7 @@ function createHandlers() {
       const url = new URL(request.url);
       const activeParam = url.searchParams.get('active');
       const result =
-        activeParam === null
-          ? items
-          : items.filter((item) => String(item.active) === activeParam);
+        activeParam === null ? items : items.filter((item) => String(item.active) === activeParam);
 
       return HttpResponse.json(result);
     }),
