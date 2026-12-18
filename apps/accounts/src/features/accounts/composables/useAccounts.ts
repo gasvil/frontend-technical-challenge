@@ -1,5 +1,5 @@
-import { isHttpClientError, type HttpClientError } from '@bank-platform/http-client';
-import type { Account, AccountStatus } from '@bank-platform/mock-api';
+import { isHttpClientError, type HttpClientError } from '@gasvil/http-client';
+import type { Account, AccountStatus } from '@gasvil/mock-api';
 import { readonly, ref } from 'vue';
 import { useHttpLoading } from '../../../shared/composables/useHttpLoading';
 import {

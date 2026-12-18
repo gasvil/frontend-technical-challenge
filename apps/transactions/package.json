@@ -1,11 +1,12 @@
 {
-  "name": "@bank-platform/transactions",
+  "name": "@gasvil/transactions",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "ng serve --port 4200",
     "build": "ng build",
+    "test": "ng test --watch=false",
     "typecheck": "ngc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
@@ -14,8 +15,8 @@
     "@angular/core": "^21.2.0",
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
-    "@bank-platform/http-client": "workspace:*",
-    "@bank-platform/mock-api": "workspace:*",
+    "@gasvil/http-client": "workspace:*",
+    "@gasvil/mock-api": "workspace:*",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1"
   },
@@ -24,7 +25,9 @@
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
     "@tailwindcss/postcss": "^4.0.15",
+    "jsdom": "^26.0.0",
     "postcss": "^8.5.3",
-    "tailwindcss": "^4.0.15"
+    "tailwindcss": "^4.0.15",
+    "vitest": "^3.0.9"
   }
 }

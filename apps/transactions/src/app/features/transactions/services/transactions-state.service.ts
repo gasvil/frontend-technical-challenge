@@ -1,5 +1,5 @@
-import { isHttpClientError, type HttpClientError } from '@bank-platform/http-client';
-import type { Account, CreateTransactionPayload, Transaction } from '@bank-platform/mock-api';
+import { isHttpClientError, type HttpClientError } from '@gasvil/http-client';
+import type { Account, CreateTransactionPayload, Transaction } from '@gasvil/mock-api';
 import { inject, Injectable, signal } from '@angular/core';
 import { HttpLoadingService } from '../../../shared/http-loading.service';
 import {

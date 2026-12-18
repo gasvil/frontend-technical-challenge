@@ -4,17 +4,18 @@
   "private": true,
   "description": "Banking Frontend Platform monorepo featuring a framework-agnostic HTTP client library and multi-framework consumers",
   "scripts": {
-    "build:lib": "pnpm --filter @bank-platform/http-client build",
+    "build:lib": "pnpm --filter @gasvil/http-client build",
     "build": "pnpm -r build",
-    "test": "pnpm --filter @bank-platform/http-client test",
-    "test:watch": "pnpm --filter @bank-platform/http-client test:watch",
+    "test": "pnpm --filter \"./packages/*\" build && pnpm -r --if-present test",
+    "test:watch": "pnpm --filter @gasvil/http-client test:watch",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pack:lib": "pnpm --filter @bank-platform/http-client pack",
-    "dev:accounts": "pnpm --filter @bank-platform/accounts dev",
-    "dev:transactions": "pnpm --filter @bank-platform/transactions dev"
+    "pack:lib": "pnpm --filter @gasvil/http-client pack",
+    "dev": "pnpm --filter \"./packages/*\" build && printf '\\n  Bank Platform ready:\\n  - Accounts (Vue):         http://localhost:5173\\n  - Transactions (Angular): http://localhost:4200\\n\\n' && pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:accounts": "pnpm --filter @gasvil/accounts dev",
+    "dev:transactions": "pnpm --filter @gasvil/transactions dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

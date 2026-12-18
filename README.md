@@ -1,6 +1,6 @@
 # Bank Frontend Platform — Monorepo
 
-Reto técnico de **Frontend Platform Engineering** para un entorno bancario. Construye una librería HTTP reutilizable y agnóstica a frameworks (`@bank-platform/http-client`) y demuestra su integración en dos aplicaciones consumidoras independientes (**Vue 3** y **Angular 21**) dentro de un monorepo con `pnpm workspaces`.
+Reto técnico de **Frontend Platform Engineering** para un entorno bancario. Construye una librería HTTP reutilizable y agnóstica a frameworks (`@gasvil/http-client`) y demuestra su integración en dos aplicaciones consumidoras independientes (**Vue 3** y **Angular 21**) dentro de un monorepo con `pnpm workspaces`.
 
 ---
 
@@ -9,13 +9,13 @@ Reto técnico de **Frontend Platform Engineering** para un entorno bancario. Con
 ```mermaid
 flowchart TB
   subgraph Consumers["Aplicaciones consumidoras (apps/)"]
-    A["@bank-platform/accounts\nVue 3 + TypeScript + Vite\nTailwind CSS v4"]
-    B["@bank-platform/transactions\nAngular 21 (standalone, zoneless)\nTailwind CSS v4"]
+    A["@gasvil/accounts\nVue 3 + TypeScript + Vite\nTailwind CSS v4"]
+    B["@gasvil/transactions\nAngular 21 (standalone, zoneless)\nTailwind CSS v4"]
   end
 
   subgraph Packages["Paquetes compartidos (packages/)"]
-    L["@bank-platform/http-client\nLibrería pública (ESM + CJS + .d.ts)\nHttpAdapter + LoadingTracker + HttpClientError"]
-    M["@bank-platform/mock-api (private)\nHandlers MSW v2 + DTOs bancarios\n(solo para desarrollo en apps/)"]
+    L["@gasvil/http-client\nLibrería pública (ESM + CJS + .d.ts)\nHttpAdapter + LoadingTracker + HttpClientError"]
+    M["@gasvil/mock-api (private)\nHandlers MSW v2 + DTOs bancarios\n(solo para desarrollo en apps/)"]
   end
 
   A --> L
@@ -48,7 +48,7 @@ frontend-technical-challenge/
 │           ├── app/app.config.ts        # provideZonelessChangeDetection + provideBankHttpClient
 │           └── main.ts                  # Bootstrap MSW (solo isDevMode) + bootstrapApplication
 ├── packages/
-│   ├── http-client/                     # Librería distribuible (@bank-platform/http-client)
+│   ├── http-client/                     # Librería distribuible (@gasvil/http-client)
 │   │   ├── src/
 │   │   │   ├── adapters/axios-adapter.ts
 │   │   │   ├── client/http-client.ts
@@ -57,7 +57,7 @@ frontend-technical-challenge/
 │   │   │   ├── types.ts
 │   │   │   └── index.ts
 │   │   └── tests/                       # Vitest: unit/ + integration/ (handlers MSW genéricos locales)
-│   └── mock-api/                        # Paquete privado (@bank-platform/mock-api)
+│   └── mock-api/                        # Paquete privado (@gasvil/mock-api)
 │       └── src/                         # data/fixtures.ts, handlers.ts, browser.ts, node.ts, types.ts
 ├── eslint.config.mjs                    # ESLint 9 flat config
 ├── package.json                         # Scripts raíz del monorepo
@@ -89,33 +89,39 @@ pnpm install
 
 # 2. Compilar paquetes compartidos y aplicaciones
 pnpm build
+
+# 3. Levantar ambos portales en paralelo (Accounts :5173 y Transactions :4200)
+pnpm dev
 ```
 
 ### Scripts disponibles (desde la raíz)
 
-| Comando                             | Descripción                                                               |
-| :---------------------------------- | :------------------------------------------------------------------------ |
-| `pnpm build`                        | Compila todos los paquetes y aplicaciones en orden de dependencias.       |
-| `pnpm build:lib`                    | Compila únicamente `@bank-platform/http-client` (ESM, CJS y `.d.ts`).     |
-| `pnpm test`                         | Ejecuta las pruebas unitarias y de integración con Vitest.                |
-| `pnpm test:watch`                   | Ejecuta Vitest en modo observación.                                       |
-| `pnpm typecheck`                    | Valida tipos en todo el monorepo (`tsc`, `vue-tsc` y `ngc`).              |
-| `pnpm lint`                         | Ejecuta ESLint sobre el monorepo.                                         |
-| `pnpm format` / `pnpm format:check` | Formatea o verifica formato con Prettier.                                 |
-| `pnpm pack:lib`                     | Genera el tarball `.tgz` distribuible de `@bank-platform/http-client`.    |
-| `pnpm dev:accounts`                 | Levanta el portal de cuentas (Vue 3) en `http://localhost:5173`.          |
-| `pnpm dev:transactions`             | Levanta el portal de movimientos (Angular 21) en `http://localhost:4200`. |
+| Comando                             | Descripción                                                                                 |
+| :---------------------------------- | :------------------------------------------------------------------------------------------ |
+| `pnpm dev`                          | Compila los paquetes compartidos y levanta `accounts` (`:5173`) y `transactions` (`:4200`). |
+| `pnpm dev:accounts`                 | Levanta únicamente el portal de cuentas (Vue 3) en `http://localhost:5173`.                 |
+| `pnpm dev:transactions`             | Levanta únicamente el portal de movimientos (Angular 21) en `http://localhost:4200`.        |
+| `pnpm build`                        | Compila todos los paquetes y aplicaciones en orden de dependencias.                         |
+| `pnpm build:lib`                    | Compila únicamente `@gasvil/http-client` (ESM, CJS y `.d.ts`).                       |
+| `pnpm test`                         | Ejecuta las pruebas unitarias y de integración con Vitest.                                  |
+| `pnpm test:watch`                   | Ejecuta Vitest en modo observación.                                                         |
+| `pnpm typecheck`                    | Valida tipos en todo el monorepo (`tsc`, `vue-tsc` y `ngc`).                                |
+| `pnpm lint`                         | Ejecuta ESLint sobre el monorepo.                                                           |
+| `pnpm format` / `pnpm format:check` | Formatea o verifica formato con Prettier.                                                   |
+| `pnpm pack:lib`                     | Genera el tarball `.tgz` distribuible de `@gasvil/http-client`.                      |
 
-> **Nota sobre MSW en desarrollo:** Ambos consumidores cargan `@bank-platform/mock-api/browser` de forma dinámica únicamente en modo desarrollo (`import.meta.env.DEV` / `isDevMode()`), con una latencia simulada de `350 ms` para hacer visibles los estados de carga. También incluyen botones **Simulate 500** y **Simulate 404** para comprobar en vivo el manejo de `HttpClientError`.
+> **Navegación cruzada entre portales:** Ambas aplicaciones comparten una barra superior con enlaces entre **Accounts (Vue)** (`http://localhost:5173`, `strictPort: true`) y **Transactions (Angular)** (`http://localhost:4200`). Las URLs de destino pueden sobreescribirse opcionalmente con `VITE_TRANSACTIONS_URL` en `apps/accounts` y `globalThis.__BANK_PLATFORM_ENV__?.accountsUrl` en `apps/transactions`.
+>
+> **Nota sobre MSW en desarrollo:** Ambos consumidores cargan `@gasvil/mock-api/browser` de forma dinámica únicamente en modo desarrollo (`import.meta.env.DEV` / `isDevMode()`), con una latencia simulada de `350 ms` para hacer visibles los estados de carga. También incluyen botones **Simulate 500** y **Simulate 404** para comprobar en vivo el manejo de `HttpClientError`.
 
 ---
 
-## Uso e integración de `@bank-platform/http-client`
+## Uso e integración de `@gasvil/http-client`
 
 ### 1. Instanciación y manejo de errores
 
 ```ts
-import { createHttpClient, isHttpClientError } from '@bank-platform/http-client';
+import { createHttpClient, isHttpClientError } from '@gasvil/http-client';
 
 export const httpClient = createHttpClient({
   baseURL: '/api',
@@ -188,11 +194,11 @@ public readonly isListLoading = this.loading.isKeyLoading('transactions.list');
 - **Decisión:** Implementar `LoadingTracker` como un Pub-Sub ligero que mantiene contadores internos global (`pendingCount`) y por `requestKey`, emitiendo _snapshots_ inmutables (`Object.freeze`).
 - **Consecuencias:** Cero dependencias de framework en la librería, adaptadores triviales (~15 líneas) en cada consumidor y comportamiento determinista ante peticiones solapadas.
 
-### ADR-004: Desacoplamiento total entre `@bank-platform/http-client` y `@bank-platform/mock-api`
+### ADR-004: Desacoplamiento total entre `@gasvil/http-client` y `@gasvil/mock-api`
 
 - **Contexto:** Los mocks bancarios (`/accounts`, `/transactions`) se necesitan en los consumidores del navegador, pero no deben contaminar la librería HTTP genérica.
-- **Decisión:** Mantener `@bank-platform/mock-api` como paquete privado (`"private": true`) usado exclusivamente por `apps/`. Las pruebas de integración de `packages/http-client` usan handlers genéricos de MSW (`/items`, `/slow`, `/error`) definidos localmente en `tests/integration/`.
-- **Consecuencias:** `@bank-platform/http-client` no depende ni siquiera en `devDependencies` de DTOs bancarios y puede extraerse o publicarse de forma independiente.
+- **Decisión:** Mantener `@gasvil/mock-api` como paquete privado (`"private": true`) usado exclusivamente por `apps/`. Las pruebas de integración de `packages/http-client` usan handlers genéricos de MSW (`/items`, `/slow`, `/error`) definidos localmente en `tests/integration/`.
+- **Consecuencias:** `@gasvil/http-client` no depende ni siquiera en `devDependencies` de DTOs bancarios y puede extraerse o publicarse de forma independiente.
 
 ### ADR-005: Empaquetado dual ESM/CJS con `tsup` y `exports` explícitos
 
@@ -212,7 +218,7 @@ public readonly isListLoading = this.loading.isKeyLoading('transactions.list');
 
 ### Semantic Versioning (SemVer)
 
-`@bank-platform/http-client` sigue el estándar `MAJOR.MINOR.PATCH`:
+`@gasvil/http-client` sigue el estándar `MAJOR.MINOR.PATCH`:
 
 - **`PATCH` (`1.0.x`):** correcciones de errores, ajustes internos en `AxiosHttpAdapter` o mejoras de rendimiento sin cambios en el contrato público.
 - **`MINOR` (`1.x.0`):** nuevas capacidades retrocompatibles (por ejemplo, soporte de reintentos con _backoff_, nuevo adaptador `fetch` opt-in o nuevos hooks de observabilidad).
@@ -250,13 +256,13 @@ La automatización está dividida en dos workflows independientes:
 
 1. **Validación de Pull Requests ([ci.yml](.github/workflows/ci.yml)):**
    Se ejecuta en cada `pull_request` hacia `main` (y vía `workflow_dispatch`) con `concurrency` (`cancel-in-progress: true`) y 3 jobs en paralelo sobre `ubuntu-latest` (`pnpm@12.29.0`, Node `24` y `pnpm install --frozen-lockfile`):
-   - `lint` (*Lint*): ejecuta `pnpm lint`.
-   - `unit-test` (*Unit test*): ejecuta `pnpm test` (Vitest + MSW).
-   - `build-and-typecheck` (*Build & Typecheck*): ejecuta `pnpm build` seguido de `pnpm typecheck` (`tsc`, `vue-tsc` y `ngc`).
+   - `lint` (_Lint_): ejecuta `pnpm lint`.
+   - `unit-test` (_Unit test_): ejecuta `pnpm test` (Vitest + MSW).
+   - `build-and-typecheck` (_Build & Typecheck_): ejecuta `pnpm build` seguido de `pnpm typecheck` (`tsc`, `vue-tsc` y `ngc`).
 
 2. **Empaquetado y publicación de artifact ([release.yml](.github/workflows/release.yml)):**
-   Se ejecuta tras cada `push` a `main` (y vía `workflow_dispatch`) con el job `build-and-pack` (*Build & Pack Library*):
+   Se ejecuta tras cada `push` a `main` (y vía `workflow_dispatch`) con el job `build-and-pack` (_Build & Pack Library_):
    - Instala dependencias con `pnpm install --frozen-lockfile`.
    - Compila paquetes y aplicaciones con `pnpm build`.
-   - Empaqueta `@bank-platform/http-client` en `release/` mediante `pnpm --filter @bank-platform/http-client pack --pack-destination ./release`.
-   - Sube el `.tgz` resultante como artifact (`bank-platform-http-client-package`, retención de 14 días).
+   - Empaqueta `@gasvil/http-client` en `release/` mediante `pnpm --filter @gasvil/http-client pack --pack-destination ./release`.
+   - Sube el `.tgz` resultante como artifact (`gasvil-http-client-package`, retención de 14 días).

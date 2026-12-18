@@ -1,4 +1,4 @@
-import type { CreateTransactionPayload } from '@bank-platform/mock-api';
+import type { CreateTransactionPayload } from '@gasvil/mock-api';
 import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
 import { TransactionDetailComponent } from './components/transaction-detail.component';
 import { TransactionFormComponent } from './components/transaction-form.component';
