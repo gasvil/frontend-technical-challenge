@@ -21,10 +21,7 @@ function onSelectChange(event: Event): void {
 </script>
 
 <template>
-  <section
-    class="flex flex-wrap items-center justify-between gap-3"
-    aria-label="Account controls"
-  >
+  <section class="flex flex-wrap items-center justify-between gap-3" aria-label="Account controls">
     <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
       <span>Status</span>
       <select

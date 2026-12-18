@@ -75,6 +75,7 @@ jobs:
           retention-days: 14
 
       - name: Publish @gasvil/http-client to GitHub Packages
+        if: ${{ needs.release-please.outputs.release_created == 'true' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm --filter @gasvil/http-client publish --no-git-checks

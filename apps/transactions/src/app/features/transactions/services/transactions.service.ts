@@ -12,6 +12,7 @@ export const TRANSACTION_REQUEST_KEYS = {
 export interface ListTransactionsOptions {
   accountId?: string;
   simulateError?: 500 | 'network';
+  signal?: AbortSignal;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -28,6 +29,7 @@ export class TransactionsService {
   public async listTransactions(options: ListTransactionsOptions = {}): Promise<Transaction[]> {
     const response = await this.httpClient.get<Transaction[]>('/transactions', {
       requestKey: TRANSACTION_REQUEST_KEYS.list,
+      signal: options.signal,
       params: {
         accountId: options.accountId,
         simulateError: options.simulateError,
@@ -36,9 +38,10 @@ export class TransactionsService {
     return response.data;
   }
 
-  public async getTransactionById(id: string): Promise<Transaction> {
+  public async getTransactionById(id: string, signal?: AbortSignal): Promise<Transaction> {
     const response = await this.httpClient.get<Transaction>(`/transactions/${id}`, {
       requestKey: TRANSACTION_REQUEST_KEYS.detail,
+      signal,
     });
     return response.data;
   }

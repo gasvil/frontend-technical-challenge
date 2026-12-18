@@ -1,9 +1,4 @@
-export {
-  INITIAL_ACCOUNTS,
-  INITIAL_TRANSACTIONS,
-  mockDb,
-  resetMockData,
-} from './data/fixtures';
+export { INITIAL_ACCOUNTS, INITIAL_TRANSACTIONS, mockDb, resetMockData } from './data/fixtures';
 export { createHandlers, handlers, type MockHandlersOptions } from './handlers';
 export type {
   Account,

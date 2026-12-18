@@ -9,11 +9,13 @@ export const ACCOUNT_REQUEST_KEYS = {
 export interface ListAccountsOptions {
   status?: AccountStatus;
   simulateError?: 500 | 'network';
+  signal?: AbortSignal;
 }
 
 export async function listAccounts(options: ListAccountsOptions = {}): Promise<Account[]> {
   const response = await httpClient.get<Account[]>('/accounts', {
     requestKey: ACCOUNT_REQUEST_KEYS.list,
+    signal: options.signal,
     params: {
       status: options.status,
       simulateError: options.simulateError,
@@ -23,9 +25,10 @@ export async function listAccounts(options: ListAccountsOptions = {}): Promise<A
   return response.data;
 }
 
-export async function getAccountById(id: string): Promise<Account> {
+export async function getAccountById(id: string, signal?: AbortSignal): Promise<Account> {
   const response = await httpClient.get<Account>(`/accounts/${id}`, {
     requestKey: ACCOUNT_REQUEST_KEYS.detail,
+    signal,
   });
 
   return response.data;

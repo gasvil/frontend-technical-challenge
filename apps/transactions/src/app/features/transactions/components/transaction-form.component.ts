@@ -25,7 +25,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
         }
       </div>
 
-      <form class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <form
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+      >
         <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
           Account
           <select
@@ -33,9 +37,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
             class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
           >
             @for (account of accounts(); track account.id) {
-              <option [value]="account.id">
-                {{ account.type }} · {{ account.accountNumber }}
-              </option>
+              <option [value]="account.id">{{ account.type }} · {{ account.accountNumber }}</option>
             }
           </select>
         </label>
@@ -73,7 +75,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
           />
         </label>
 
-        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-1">
+        <label
+          class="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-1"
+        >
           Description
           <input
             type="text"
@@ -133,10 +137,14 @@ export class TransactionFormComponent {
       category: raw.category.trim(),
       description: raw.description.trim(),
     });
+  }
 
+  public resetForm(): void {
     this.form.patchValue({
       amount: 0,
       description: '',
     });
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
   }
 }

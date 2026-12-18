@@ -11,7 +11,9 @@ const { isLoading: isGlobalLoading, state: loadingSnapshot } = useHttpLoading();
     <div class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
         <div class="flex items-center gap-6">
-          <span class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900">
+          <span
+            class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900"
+          >
             <span class="h-2.5 w-2.5 rounded-sm bg-slate-900" aria-hidden="true" />
             Bank Platform
           </span>

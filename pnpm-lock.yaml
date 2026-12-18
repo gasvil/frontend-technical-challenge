@@ -35,13 +35,13 @@ importers:
       '@gasvil/http-client':
         specifier: workspace:*
         version: link:../../packages/http-client
-      '@gasvil/mock-api':
-        specifier: workspace:*
-        version: link:../../packages/mock-api
       vue:
         specifier: ^3.5.13
         version: 3.5.47(typescript@5.9.3)
     devDependencies:
+      '@gasvil/mock-api':
+        specifier: workspace:*
+        version: link:../../packages/mock-api
       '@tailwindcss/vite':
         specifier: ^4.0.15
         version: 4.3.5(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.97.3))
@@ -84,9 +84,6 @@ importers:
       '@gasvil/http-client':
         specifier: workspace:*
         version: link:../../packages/http-client
-      '@gasvil/mock-api':
-        specifier: workspace:*
-        version: link:../../packages/mock-api
       rxjs:
         specifier: ~7.8.2
         version: 7.8.2
@@ -103,6 +100,9 @@ importers:
       '@angular/compiler-cli':
         specifier: ^21.2.0
         version: 21.2.27(@angular/compiler@21.2.27)(supports-color@7.2.0)(typescript@5.9.3)
+      '@gasvil/mock-api':
+        specifier: workspace:*
+        version: link:../../packages/mock-api
       '@tailwindcss/postcss':
         specifier: ^4.0.15
         version: 4.3.5
